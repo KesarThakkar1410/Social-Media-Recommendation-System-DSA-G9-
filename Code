@@ -1,0 +1,271 @@
+import java.util.*;
+public class P1
+{
+    // ======================== SCORE SYSTEM ==========================
+    void score(HashMap<String, Integer> postScores, SinglyLinkedList feed) 
+    {
+        Scanner sc = new Scanner(System.in);
+        // Display available posts
+        System.out.println("Available Posts in Feed:");
+        feed.printPosts();
+        System.out.print("Enter how many posts you want to score: ");
+        int n = sc.nextInt();
+        for (int i = 1; i <= n; i++) 
+        {
+            String postId = "";
+            boolean valid = false;
+            // Validate Post ID format
+            while (!valid) 
+            {
+                try
+                {
+                    System.out.print("Enter Post ID for Post " + i + " (Format: P101, P102...): ");
+                    postId = sc.next().toUpperCase();
+                    if (!postId.matches("P\\d+"))
+                    {
+                        throw new IllegalArgumentException("Invalid format! Post ID must start with 'P' followed by numbers.");
+                    }
+                    valid = true;
+                } catch (Exception e) 
+                {
+                    System.out.println(e.getMessage());
+                }
+            }
+            // Check if post exists in feed
+            if (!feed.containsPost(postId))
+            {
+                System.out.println("Post '" + postId + "' is not available in feed.");
+                continue;
+            }
+            // Input engagement details
+            System.out.print("Enter number of likes on " + postId + ": ");
+            int likes = sc.nextInt();
+            System.out.print("Enter number of comments on " + postId + ": ");
+            int comments = sc.nextInt();
+            System.out.print("Enter number of shares on " + postId + ": ");
+            int shares = sc.nextInt();
+            int score = (likes + comments + shares) / 3;
+            postScores.put(postId, score);
+            System.out.println("Score for " + postId + " = " + score);
+        }
+        System.out.println("Score calculation completed!");
+    }
+    // ======================== NODE & LINKED LIST ==========================
+    class Node
+    {
+        String postId;
+        Node next;
+        Node(String postId) 
+        {
+            this.postId = postId;
+            this.next = null;
+        }
+    }
+    class SinglyLinkedList
+    {
+        Node head;
+       boolean containsPost(String postId)
+       {
+            Node current = head;
+            while (current != null) 
+            {
+                if (current.postId.equals(postId))
+                    return true;
+                current = current.next;
+            }
+            return false;
+        }
+
+        public void addPost(String postId, boolean showMessage) 
+        {
+            if (containsPost(postId)) 
+            {
+                if (showMessage)
+                    System.out.println(" Post with ID '" + postId + "' already exists in the feed.");
+                return;
+            }
+            Node newNode = new Node(postId);
+            newNode.next = head;
+            head = newNode;
+            if (showMessage)
+                System.out.println("Post '" + postId + "' successfully added.");
+        }
+        public void printPosts() 
+        {
+            Node current = head;
+            if (current == null)
+            {
+                System.out.println("No posts available.");
+                return;
+            }
+            while (current != null)
+            {
+                System.out.println("• " + current.postId);
+                current = current.next;
+            }
+        }
+    }
+    // ======================== TRENDING POST DETECTION ==========================
+    void trendingPosts(HashMap<String, Integer> postScores) 
+    {
+        if (postScores.isEmpty()) 
+        {
+            System.out.println(" No post scores available. Run the score system first.");
+            return;
+        }
+        // PriorityQueue to sort posts by score (descending)
+        PriorityQueue<Map.Entry<String, Integer>> pq = new PriorityQueue<>(
+                (a, b) -> b.getValue() - a.getValue());
+        pq.addAll(postScores.entrySet());
+        System.out.println("Top Trending Posts:");
+        int count = 0;
+        while (!pq.isEmpty() && count < 3) 
+        {
+            Map.Entry<String, Integer> e = pq.poll();
+            System.out.println("   " + e.getKey() + "Score: " + e.getValue());
+            count++;
+        }
+    }
+    // ======================== HASHTAG SUGGESTION ==========================
+    void hashtagSuggestion(HashMap<String, ArrayList<String>> hashtagMap) 
+    {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter hashtag to search (without #): ");
+        String tag = sc.next().toLowerCase();
+        if (hashtagMap.containsKey(tag)) 
+        {
+            System.out.println("Posts with #" + tag + ": " + hashtagMap.get(tag));
+        } else {
+            System.out.println("No posts found with #" + tag);
+        }
+    }
+    // ======================== ADD POST WITH HASHTAGS ==========================
+    void addPostWithHashtags(SinglyLinkedList feed, HashMap<String, ArrayList<String>> hashtagMap) {
+        Scanner sc = new Scanner(System.in);
+        System.out.println("Existing Posts in Feed:");
+        feed.printPosts();
+        System.out.print("Enter how many new posts you want to add: ");
+        int n = sc.nextInt();
+        boolean anyNewAdded = false; // to track if any new post added
+        for (int i = 0; i < n; i++) {
+            String postId = "";
+            boolean validInput = false;
+            // Validate post format
+            while (!validInput)
+            {
+                try {
+                    System.out.print("Enter Post ID (Format: P followed by numbers, e.g. P106): ");
+                    postId = sc.next().toUpperCase();
+                    if (!postId.matches("P\\d+")) 
+                    {
+                        throw new IllegalArgumentException("Invalid format! Try again.");
+                    }
+                    validInput = true;
+                } catch (Exception e) 
+                {
+                    System.out.println(e.getMessage());
+                }
+            }
+            // ✅ if post already exists, skip hashtags and updated feed display
+            if (feed.containsPost(postId)) 
+            {
+                System.out.println(" Post '" + postId + "' already exists in the feed.");
+                continue;
+            }
+            feed.addPost(postId, true);
+            anyNewAdded = true;
+            // Hashtags (max 3)
+            System.out.print("Enter number of hashtags for " + postId + " (max 3): ");
+            int hcount = Math.min(3, sc.nextInt());
+            for (int j = 0; j < hcount; j++) 
+            {
+                System.out.print("Enter hashtag " + (j + 1) + " (without #): ");
+                String tag = sc.next().toLowerCase();
+                hashtagMap.putIfAbsent(tag, new ArrayList<>());
+                hashtagMap.get(tag).add(postId);
+            }
+        }
+        if (anyNewAdded) 
+        {
+            System.out.println("Post(s) and hashtags added successfully!");
+            System.out.println("Updated Feed:");
+            feed.printPosts();
+        }
+    }
+    // ======================== MAIN ==========================
+    public static void main(String[] args) {
+        P1 obj = new P1();
+        Scanner sc = new Scanner(System.in);
+        int ch;
+        // Data Structures
+        HashMap<String, Integer> postScores = new HashMap<>();
+        HashMap<String, ArrayList<String>> hashtagMap = new HashMap<>();
+        // Predefined hashtags
+        String[] initialTags = {"travel", "food", "nature", "fashion", "fitness", "art", "music", "coding", "love", "life"};
+        for (String tag : initialTags)
+            hashtagMap.put(tag, new ArrayList<>());
+        P1.SinglyLinkedList feed = obj.new SinglyLinkedList();
+        // ✅ Add predefined posts with fixed hashtags
+        String[][] predefined = {
+                {"P101", "travel", "nature", "adventure"},
+                {"P102", "food", "cooking", "yummy"},
+                {"P103", "music", "life", "trend"},
+                {"P104", "fashion", "style", "trend"},
+                {"P105", "nature", "peace", "sunset"}
+        };
+        for (String[] p : predefined) 
+        {
+            feed.addPost(p[0], false);
+            for (int i = 1; i < p.length; i++) 
+            {
+                hashtagMap.putIfAbsent(p[i], new ArrayList<>());
+                hashtagMap.get(p[i]).add(p[0]);
+            }
+        }
+        int cont = 1; // start the loop
+
+        while (cont == 1) 
+        {
+            System.out.println("\n========= MENU =========");
+            System.out.println("1. Score System");
+            System.out.println("2. No Repeated Post (Add Posts)");
+            System.out.println("3. Trending Post Detection");
+            System.out.println("4. Search by Hashtag");
+            System.out.println("0. Exit");
+            System.out.println("========================");
+            System.out.print("Enter your choice: ");
+            ch = sc.nextInt();
+
+            switch (ch) {
+                case 1:
+                    obj.score(postScores, feed);
+                    break;
+                case 2:
+                    obj.addPostWithHashtags(feed, hashtagMap);
+                    break;
+                case 3:
+                    obj.trendingPosts(postScores);
+                    break;
+                case 4:
+                    obj.hashtagSuggestion(hashtagMap);
+                    break;
+                case 0:
+                    System.out.println("Program terminated. Thank you!");
+                    return;
+                default:
+                    System.out.println(" Invalid choice! Try again.");
+                    break;
+            }
+
+            System.out.print("Do you want to continue? (1 = Yes, 0 = No): ");
+            cont = sc.nextInt();
+
+            if (cont == 0) {
+                System.out.println("Exiting program. Have a nice day!");
+                break;
+            }
+        }
+
+        sc.close();
+    }
+}
